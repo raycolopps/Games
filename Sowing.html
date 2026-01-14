@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mancala Variant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 95vw;
+        }
+        .board {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .pit {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #f0f0f0, #cacaca);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 5px 5px 10px #bebebe, -5px -5px 10px #ffffff;
+            position: relative;
+        }
+        .pit:hover:not(.disabled) {
+            transform: translateY(-5px);
+            box-shadow: 7px 7px 15px #bebebe, -7px -7px 15px #ffffff;
+        }
+        .pit.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .pit.player1 {
+            border: 3px solid #3498db;
+        }
+        .pit.player2 {
+            border: 3px solid #e74c3c;
+        }
+        .pit.active {
+            animation: pulse 0.5s ease-in-out;
+        }
+        .pit.edit-mode {
+            cursor: pointer;
+            opacity: 1;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .info {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .current-player {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .player1-turn {
+            color: #3498db;
+        }
+        .player2-turn {
+            color: #e74c3c;
+        }
+        .stones-in-hand {
+            font-size: 18px;
+            color: #555;
+            margin-top: 10px;
+        }
+        .captures {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            font-size: 16px;
+        }
+        .capture-count {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        .capture-count.p1 {
+            background: #e3f2fd;
+            color: #3498db;
+        }
+        .capture-count.p2 {
+            background: #ffebee;
+            color: #e74c3c;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        button.edit-btn {
+            background: #27ae60;
+        }
+        button.edit-btn:hover {
+            background: #229954;
+        }
+        button.edit-btn.active {
+            background: #e67e22;
+        }
+        button.edit-btn.active:hover {
+            background: #d35400;
+        }
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .game-over.show {
+            display: flex;
+        }
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+        }
+        .game-over-content h2 {
+            margin-top: 0;
+            font-size: 32px;
+        }
+        .settings {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .settings h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .setting-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .setting-item label {
+            font-weight: bold;
+            color: #555;
+        }
+        .setting-item input {
+            padding: 5px 10px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 16px;
+            width: 60px;
+        }
+        .edit-instructions {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #856404;
+        }
+        .edit-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .edit-modal.show {
+            display: flex;
+        }
+        .edit-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 300px;
+        }
+        .edit-modal-content h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .edit-modal-content input {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            margin: 15px 0;
+            box-sizing: border-box;
+        }
+        .edit-modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .edit-modal-buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="settings">
+            <h3>Game Settings</h3>
+            <div class="setting-group">
+                <div class="setting-item">
+                    <label>Pits per player:</label>
+                    <input type="number" id="numPits" value="10" min="3" max="12">
+                </div>
+                <div class="setting-item">
+                    <label>Starting stones:</label>
+                    <input type="number" id="numStones" value="5" min="1" max="10">
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <button onclick="applySettings()">Apply Settings</button>
+            </div>
+        </div>
+
+        <div class="edit-instructions" id="editInstructions" style="display: none;">
+            Click on any pit to change the number of stones. Click "Done Editing" when finished.
+        </div>
+
+        <div class="info">
+            <div class="current-player" id="currentPlayer">Player 1's Turn</div>
+            <div class="stones-in-hand" id="stonesInHand">Stones in hand: 0</div>
+            <div class="captures">
+                <div class="capture-count p1">P1 Captured: <span id="p1Captures">0</span></div>
+                <div class="capture-count p2">P2 Captured: <span id="p2Captures">0</span></div>
+            </div>
+        </div>
+        <div class="board">
+            <div class="label" style="text-align: center;">Player 2</div>
+            <div class="row" id="player2Row"></div>
+            <div class="row" id="player1Row"></div>
+            <div class="label" style="text-align: center;">Player 1</div>
+        </div>
+        <div style="text-align: center;">
+            <div class="controls">
+                <button onclick="toggleEditMode()" id="editBtn" class="edit-btn">Edit Position</button>
+                <button onclick="undo()" id="undoBtn" disabled>Undo</button>
+                <button onclick="redo()" id="redoBtn" disabled>Redo</button>
+                <button onclick="resetGame()">New Game</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <div class="game-over-content">
+            <h2 id="winnerText"></h2>
+            <p id="finalScore"></p>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <div class="edit-modal" id="editModal">
+        <div class="edit-modal-content">
+            <h3>Edit Pit Stones</h3>
+            <p>Current: <strong id="editCurrentValue">0</strong></p>
+            <input type="number" id="editInput" min="0" max="99" placeholder="Enter number of stones">
+            <div class="edit-modal-buttons">
+                <button onclick="applyEdit()">Apply</button>
+                <button onclick="cancelEdit()" style="background: #95a5a6;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let numPits = 10;
+        let startingStones = 5;
+        let board = {
+            player1: Array(numPits).fill(startingStones),
+            player2: Array(numPits).fill(startingStones)
+        };
+        let currentPlayer = 1;
+        let stonesInHand = 0;
+        let isAnimating = false;
+        let capturedStones = { player1: 0, player2: 0 };
+        let history = [];
+        let historyIndex = -1;
+        let editMode = false;
+        let editingPit = null;
+
+        function initBoard() {
+            const p1Row = document.getElementById('player1Row');
+            const p2Row = document.getElementById('player2Row');
+            p1Row.innerHTML = '';
+            p2Row.innerHTML = '';
+
+            for (let i = 0; i < numPits; i++) {
+                const pit1 = document.createElement('div');
+                pit1.className = 'pit player1';
+                pit1.textContent = board.player1[i];
+                pit1.setAttribute('data-player', '1');
+                pit1.setAttribute('data-index', i);
+                pit1.addEventListener('click', handlePitClick);
+                p1Row.appendChild(pit1);
+
+                const pit2 = document.createElement('div');
+                pit2.className = 'pit player2';
+                pit2.textContent = board.player2[numPits - 1 - i];
+                pit2.setAttribute('data-player', '2');
+                pit2.setAttribute('data-index', numPits - 1 - i);
+                pit2.addEventListener('click', handlePitClick);
+                p2Row.appendChild(pit2);
+            }
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const pits1 = document.querySelectorAll('#player1Row .pit');
+            const pits2 = document.querySelectorAll('#player2Row .pit');
+            
+            pits1.forEach((pit, i) => {
+                pit.textContent = board.player1[i];
+                if (editMode) {
+                    pit.classList.add('edit-mode');
+                    pit.classList.remove('disabled');
+                } else {
+                    pit.classList.remove('edit-mode');
+                    pit.classList.toggle('disabled', currentPlayer !== 1 || board.player1[i] === 0 || isAnimating);
+                }
+            });
+            
+            pits2.forEach((pit, i) => {
+                const idx = numPits - 1 - i;
+                pit.textContent = board.player2[idx];
+                if (editMode) {
+                    pit.classList.add('edit-mode');
+                    pit.classList.remove('disabled');
+                } else {
+                    pit.classList.remove('edit-mode');
+                    pit.classList.toggle('disabled', currentPlayer !== 2 || board.player2[idx] === 0 || isAnimating);
+                }
+            });
+
+            const playerText = document.getElementById('currentPlayer');
+            playerText.textContent = editMode ? 'Edit Mode' : `Player ${currentPlayer}'s Turn`;
+            playerText.className = editMode ? 'current-player' : `current-player player${currentPlayer}-turn`;
+            
+            document.getElementById('stonesInHand').textContent = `Stones in hand: ${stonesInHand}`;
+            document.getElementById('p1Captures').textContent = capturedStones.player1;
+            document.getElementById('p2Captures').textContent = capturedStones.player2;
+            
+            document.getElementById('undoBtn').disabled = historyIndex < 0 || isAnimating || editMode;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1 || isAnimating || editMode;
+        }
+
+        function toggleEditMode() {
+            editMode = !editMode;
+            const editBtn = document.getElementById('editBtn');
+            const editInstructions = document.getElementById('editInstructions');
+            
+            if (editMode) {
+                editBtn.textContent = 'Done Editing';
+                editBtn.classList.add('active');
+                editInstructions.style.display = 'block';
+            } else {
+                editBtn.textContent = 'Edit Position';
+                editBtn.classList.remove('active');
+                editInstructions.style.display = 'none';
+                history = [];
+                historyIndex = -1;
+            }
+            updateDisplay();
+        }
+
+        function handlePitClick(event) {
+            const player = parseInt(event.currentTarget.getAttribute('data-player'));
+            const index = parseInt(event.currentTarget.getAttribute('data-index'));
+            
+            if (editMode) {
+                showEditModal(player, index);
+            } else {
+                makeMove(player, index);
+            }
+        }
+
+        function showEditModal(player, pitIndex) {
+            const currentValue = player === 1 ? board.player1[pitIndex] : board.player2[pitIndex];
+            
+            editingPit = { player, pitIndex };
+            document.getElementById('editCurrentValue').textContent = currentValue;
+            document.getElementById('editInput').value = currentValue;
+            document.getElementById('editModal').classList.add('show');
+            
+            setTimeout(() => {
+                const input = document.getElementById('editInput');
+                input.focus();
+                input.select();
+            }, 100);
+        }
+
+        function applyEdit() {
+            if (!editingPit) return;
+            
+            const newValue = document.getElementById('editInput').value;
+            const stones = parseInt(newValue);
+            
+            if (!isNaN(stones) && stones >= 0 && stones <= 99) {
+                if (editingPit.player === 1) {
+                    board.player1[editingPit.pitIndex] = stones;
+                } else {
+                    board.player2[editingPit.pitIndex] = stones;
+                }
+                updateDisplay();
+                cancelEdit();
+            } else {
+                alert('Please enter a valid number between 0 and 99');
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('editModal').classList.remove('show');
+            editingPit = null;
+        }
+
+        function applySettings() {
+            const newPits = parseInt(document.getElementById('numPits').value);
+            const newStones = parseInt(document.getElementById('numStones').value);
+            
+            if (newPits >= 1 && newPits <= 100 && newStones >= 1 && newStones <= 100) {
+                numPits = newPits;
+                startingStones = newStones;
+                resetGame();
+            } else {
+                alert('Please enter valid values (Pits: 3-12, Stones: 1-10)');
+            }
+        }
+
+        async function makeMove(player, pitIndex) {
+            if (editMode) return;
+            if (player !== currentPlayer || isAnimating) return;
+            if (player === 1 && board.player1[pitIndex] === 0) return;
+            if (player === 2 && board.player2[pitIndex] === 0) return;
+
+            isAnimating = true;
+            stonesInHand = player === 1 ? board.player1[pitIndex] : board.player2[pitIndex];
+            let capturedThisTurn = 0;
+            
+            if (player === 1) {
+                board.player1[pitIndex] = 0;
+            } else {
+                board.player2[pitIndex] = 0;
+            }
+            
+            updateDisplay();
+            await sleep(300);
+
+            let currentSide = player;
+            let currentIndex = pitIndex;
+
+            while (stonesInHand > 0) {
+                currentIndex++;
+                
+                if (currentSide === 1 && currentIndex >= numPits) {
+                    currentSide = 2;
+                    currentIndex = 0;
+                } else if (currentSide === 2 && currentIndex >= numPits) {
+                    currentSide = 1;
+                    currentIndex = 0;
+                }
+
+                stonesInHand--;
+                
+                if (currentSide === 1) {
+                    board.player1[currentIndex]++;
+                } else {
+                    board.player2[currentIndex]++;
+                }
+
+                highlightPit(currentSide, currentIndex);
+                updateDisplay();
+                await sleep(300);
+
+                // Check for capture - stones currently in hand must be > stones currently in pit
+                if (stonesInHand > 0 && currentSide !== player) {
+                    const stonesInPit = currentSide === 1 ? board.player1[currentIndex] : board.player2[currentIndex];
+                    if (stonesInHand > stonesInPit) {
+                        const captured = stonesInPit;
+                        if (currentSide === 1) {
+                            board.player1[currentIndex] = 0;
+                        } else {
+                            board.player2[currentIndex] = 0;
+                        }
+                        capturedThisTurn += captured;
+                        updateDisplay();
+                        await sleep(300);
+                    }
+                }
+            }
+
+            if (player === 1) {
+                capturedStones.player1 += capturedThisTurn;
+            } else {
+                capturedStones.player2 += capturedThisTurn;
+            }
+
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            stonesInHand = 0;
+            
+            saveState(player);
+            
+            isAnimating = false;
+            updateDisplay();
+
+            checkGameOver();
+        }
+
+        function highlightPit(player, index) {
+            const row = player === 1 ? document.getElementById('player1Row') : document.getElementById('player2Row');
+            const pitIndex = player === 2 ? numPits - 1 - index : index;
+            const pit = row.children[pitIndex];
+            pit.classList.add('active');
+            setTimeout(() => pit.classList.remove('active'), 500);
+        }
+
+        function saveState(playerWhoJustMoved) {
+            if (historyIndex < history.length - 1) {
+                history = history.slice(0, historyIndex + 1);
+            }
+            
+            history.push({
+                board: {
+                    player1: [...board.player1],
+                    player2: [...board.player2]
+                },
+                currentPlayer: currentPlayer,
+                capturedStones: { ...capturedStones },
+                playerWhoMoved: playerWhoJustMoved
+            });
+            historyIndex++;
+        }
+
+        function undo() {
+            if (historyIndex < 0 || isAnimating || editMode) return;
+            
+            const playerToUndo = currentPlayer === 1 ? 2 : 1;
+            
+            let targetIndex = -1;
+            for (let i = historyIndex; i >= 0; i--) {
+                if (history[i].playerWhoMoved === playerToUndo) {
+                    targetIndex = i - 1;
+                    break;
+                }
+            }
+            
+            if (targetIndex < 0) {
+                board = {
+                    player1: Array(numPits).fill(startingStones),
+                    player2: Array(numPits).fill(startingStones)
+                };
+                currentPlayer = 1;
+                capturedStones = { player1: 0, player2: 0 };
+                historyIndex = -1;
+            } else {
+                historyIndex = targetIndex;
+                const state = history[historyIndex];
+                board.player1 = [...state.board.player1];
+                board.player2 = [...state.board.player2];
+                currentPlayer = state.currentPlayer;
+                capturedStones = { ...state.capturedStones };
+            }
+            
+            updateDisplay();
+        }
+
+        function redo() {
+            if (historyIndex >= history.length - 1 || isAnimating || editMode) return;
+            
+            historyIndex++;
+            const state = history[historyIndex];
+            board.player1 = [...state.board.player1];
+            board.player2 = [...state.board.player2];
+            currentPlayer = state.currentPlayer;
+            capturedStones = { ...state.capturedStones };
+            updateDisplay();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function checkGameOver() {
+            // Check if the CURRENT player (whose turn it is) has any legal moves
+            const currentPlayerHasMoves = currentPlayer === 1 
+                ? board.player1.some(stones => stones > 0)
+                : board.player2.some(stones => stones > 0);
+
+            if (!currentPlayerHasMoves) {
+                // Current player has no moves - game over
+                // The other player captures all remaining stones on THEIR OWN side
+                if (currentPlayer === 1) {
+                    // Player 1 has no moves, Player 2 captures their own remaining stones
+                    const p2Remaining = board.player2.reduce((a, b) => a + b, 0);
+                    capturedStones.player2 += p2Remaining;
+                    board.player2 = Array(numPits).fill(0);
+                } else {
+                    // Player 2 has no moves, Player 1 captures their own remaining stones
+                    const p1Remaining = board.player1.reduce((a, b) => a + b, 0);
+                    capturedStones.player1 += p1Remaining;
+                    board.player1 = Array(numPits).fill(0);
+                }
+
+                updateDisplay();
+
+                // Just update the display to show game over, no popup
+                const playerText = document.getElementById('currentPlayer');
+                const p1Total = capturedStones.player1;
+                const p2Total = capturedStones.player2;
+                
+                if (p1Total > p2Total) {
+                    playerText.textContent = `Game Over - Player 1 Wins! (${p1Total} vs ${p2Total})`;
+                    playerText.className = 'current-player player1-turn';
+                } else if (p2Total > p1Total) {
+                    playerText.textContent = `Game Over - Player 2 Wins! (${p2Total} vs ${p1Total})`;
+                    playerText.className = 'current-player player2-turn';
+                } else {
+                    playerText.textContent = `Game Over - It's a Tie! (${p1Total} each)`;
+                    playerText.className = 'current-player';
+                }
+            }
+        }
+
+        function resetGame() {
+            board = {
+                player1: Array(numPits).fill(startingStones),
+                player2: Array(numPits).fill(startingStones)
+            };
+            currentPlayer = 1;
+            stonesInHand = 0;
+            isAnimating = false;
+            capturedStones = { player1: 0, player2: 0 };
+            history = [];
+            historyIndex = -1;
+            editMode = false;
+            document.getElementById('editBtn').textContent = 'Edit Position';
+            document.getElementById('editBtn').classList.remove('active');
+            document.getElementById('editInstructions').style.display = 'none';
+            document.getElementById('gameOver').classList.remove('show');
+            initBoard();
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>
